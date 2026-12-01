@@ -36,6 +36,16 @@ import java.text.DecimalFormat;
 import java.util.*;
 
 public class HealthBarRenderer {
+	private static final boolean CUSTOM_NPCS_AVAILABLE = isClassAvailable("noppes.npcs.entity.EntityNPCInterface");
+
+	private static boolean isClassAvailable(String className) {
+		try {
+			Class.forName(className, false, HealthBarRenderer.class.getClassLoader());
+			return true;
+		} catch (ClassNotFoundException | LinkageError ignored) {
+			return false;
+		}
+	}
 
 	private static Entity getEntityLookedAt(Entity e) {
 		Entity foundEntity = null;
@@ -133,7 +143,7 @@ public class HealthBarRenderer {
 		return entity.getType().is(BOSS_TAG);
 	}
 
-	private static boolean shouldShowPlate(LivingEntity living, Entity cameraEntity) {
+	private static boolean shouldShowPlate(LivingEntity living, Entity cameraEntity, boolean customNpcsAvailable) {
 		if (living == cameraEntity) {
 			return false;
 		}
@@ -156,7 +166,7 @@ public class HealthBarRenderer {
 		if (!NeatConfig.instance.showOnBosses() && isBoss(living)) {
 			return false;
 		}
-		if (NeatConfig.instance.hideCustomNpcsBossBars() && CNPCCompat.hasBossBar(living)) {
+		if (customNpcsAvailable && NeatConfig.instance.hideCustomNpcsBossBars() && CNPCCompat.hasBossBar(living)) {
 			return false;
 		}
 		if (!NeatConfig.instance.showOnPlayers() && living instanceof Player) {
@@ -220,8 +230,9 @@ public class HealthBarRenderer {
 		if (!(entity instanceof LivingEntity living)) {
 			return;
 		}
+		final boolean customNpcsAvailable = CUSTOM_NPCS_AVAILABLE;
 		//This was previously mc.gameRenderer.getMainCamera().getEntity() but that caused an incompatibility with RealCamera
-		if (!shouldShowPlate(living, camera.getEntity())) {
+		if (!shouldShowPlate(living, camera.getEntity(), customNpcsAvailable)) {
 			return;
 		}
 
@@ -238,7 +249,7 @@ public class HealthBarRenderer {
 			return;
 		}
 		final boolean boss = isBoss(living);
-		final Integer factionId = CNPCCompat.getNpcFactionId(living);
+		final Integer factionId = customNpcsAvailable ? CNPCCompat.getNpcFactionId(living) : null;
 		final boolean hideHealthElements = factionId != null
 				&& NeatConfig.instance.factionIdBlacklist().contains(factionId);
 		float padding = NeatConfig.instance.backgroundPadding();
@@ -308,8 +319,10 @@ public class HealthBarRenderer {
 		// Text
 		if (alpha >= 4) {
 			final int textColor = alpha << 24 | HexFormat.fromHexDigits(NeatConfig.instance.textColor());
-			final int nameColor = alpha << 24 | (CNPCCompat.getFactionNameColor(factionId, textColor,
-					NeatConfig.instance.factionIdNameColors()) & 0xFFFFFF);
+			final int nameColor = factionId == null
+					? textColor
+					: alpha << 24 | (CNPCCompat.getFactionNameColor(factionId, textColor,
+							NeatConfig.instance.factionIdNameColors()) & 0xFFFFFF);
 			final int black = 0;
 
 			// Name
