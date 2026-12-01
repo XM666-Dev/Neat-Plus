@@ -5,7 +5,7 @@ license="MIT AND CC-BY-NC-SA-3.0"  # Code is MIT, assets are CC
 
 [[mods]]
 modId="neat"
-displayName="Neat"
+displayName="NeatPlus"
 version="${version}"
 authors="Vazkii, Uraneptus"
 description="Minimalistic Functional Unit Plates for the modern Minecrafter"
