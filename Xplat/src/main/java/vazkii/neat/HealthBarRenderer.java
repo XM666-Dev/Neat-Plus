@@ -316,6 +316,27 @@ public class HealthBarRenderer {
 			builder.addVertex(poseStack.last().pose(), halfSize, 0, 0.001F).setColor(0, 0, 0, barAlpha).setUv(1.0F, 0.5F).setLight(light);
 		}
 
+		// Damage trail. Vanilla still owns hurtTime and hurtDuration; the mixin only
+		// remembers the health value from immediately before its latest change.
+		float previousHealth = ((LivingEntityHealthAccessor) living).neat$getPreviousHealth();
+		if (living.hurtTime > 0 && living.hurtDuration > 0 && previousHealth > living.getHealth()) {
+			float lostHealth = Math.min(previousHealth - living.getHealth(), maxHealth - living.getHealth());
+			float lostHealthHalfSize = halfSize * (lostHealth / maxHealth);
+			float progress = Mth.clamp(
+					(living.hurtDuration - living.hurtTime + partialTicks) / living.hurtDuration,
+					0.0F, 1.0F);
+			float easedProgress = progress * progress * (3.0F - 2.0F * progress);
+			float trailHalfSize = lostHealthHalfSize * (1.0F - easedProgress);
+			float trailStart = -halfSize + 2 * healthHalfSize;
+			float trailEnd = trailStart + 2 * trailHalfSize;
+			int trailAlpha = 191 * alpha / 255;
+
+			builder.addVertex(poseStack.last().pose(), trailStart, 0, 0.0005F).setColor(255, 96, 96, trailAlpha).setUv(0.0F, 0.75F).setLight(light);
+			builder.addVertex(poseStack.last().pose(), trailStart, barHeight, 0.0005F).setColor(255, 96, 96, trailAlpha).setUv(0.0F, 1.0F).setLight(light);
+			builder.addVertex(poseStack.last().pose(), trailEnd, barHeight, 0.0005F).setColor(255, 96, 96, trailAlpha).setUv(1.0F, 1.0F).setLight(light);
+			builder.addVertex(poseStack.last().pose(), trailEnd, 0, 0.0005F).setColor(255, 96, 96, trailAlpha).setUv(1.0F, 0.75F).setLight(light);
+		}
+
 		// Text
 		if (alpha >= 4) {
 			final int textColor = alpha << 24 | HexFormat.fromHexDigits(NeatConfig.instance.textColor());

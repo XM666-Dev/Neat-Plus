@@ -8,6 +8,7 @@
   "client": [
     "AccessorRenderType",
     "EntityRendererMixin",
+    "LivingEntityMixin",
     "LevelRendererMixin",
     "MinecraftMixin"
   ],
